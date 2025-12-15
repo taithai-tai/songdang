@@ -1,0 +1,200 @@
+
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the Golden Fortune Envelopes application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user entity."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "The user's phone number used for authentication."
+        },
+        "registrationDate": {
+          "type": "string",
+          "description": "The date and time the user registered.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "phoneNumber",
+        "registrationDate"
+      ]
+    },
+    "Fortune": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Fortune",
+      "type": "object",
+      "description": "Represents a congratulatory fortune message.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the fortune entity."
+        },
+        "message": {
+          "type": "string",
+          "description": "The text of the fortune message."
+        },
+        "isGolden": {
+          "type": "boolean",
+          "description": "Indicates whether this is a golden fortune message."
+        }
+      },
+      "required": [
+        "id",
+        "message",
+        "isGolden"
+      ]
+    },
+    "Envelope": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Envelope",
+      "type": "object",
+      "description": "Represents a virtual envelope with an associated fortune.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the envelope entity."
+        },
+        "fortuneId": {
+          "type": "string",
+          "description": "Reference to Fortune. (Relationship: Envelope 1:1 Fortune)"
+        },
+        "isGolden": {
+          "type": "boolean",
+          "description": "Indicates whether this is a golden envelope."
+        }
+      },
+      "required": [
+        "id",
+        "fortuneId",
+        "isGolden"
+      ]
+    },
+    "UserEnvelope": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserEnvelope",
+      "type": "object",
+      "description": "Represents the association between a user and an envelope they have opened. Stores the state of the opened envelope.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user-envelope association."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:1 UserEnvelope)"
+        },
+        "envelopeId": {
+          "type": "string",
+          "description": "Reference to the original Envelope ID that was opened."
+        },
+        "openingDate": {
+          "type": "string",
+          "description": "The date and time the user opened the envelope.",
+          "format": "date-time"
+        },
+        "fortuneMessage": {
+          "type": "string",
+          "description": "The fortune message received by the user."
+        },
+        "isGolden": {
+          "type": "boolean",
+          "description": "Indicates if the envelope opened was a golden one."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "envelopeId",
+        "openingDate",
+        "fortuneMessage",
+        "isGolden"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "phone"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user data, authenticated via Phone. Uses path-based ownership for user-specific data.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique Firebase Auth ID of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/fortunes/{fortuneId}",
+        "definition": {
+          "entityName": "Fortune",
+          "schema": {
+            "$ref": "#/backend/entities/Fortune"
+          },
+          "description": "Stores fortune messages. Publicly accessible.",
+          "params": [
+            {
+              "name": "fortuneId",
+              "description": "The unique ID of the fortune message."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/envelopes/{envelopeId}",
+        "definition": {
+          "entityName": "Envelope",
+          "schema": {
+            "$ref": "#/backend/entities/Envelope"
+          },
+          "description": "Stores envelope data, including the reference to the fortune. Publicly accessible.",
+          "params": [
+            {
+              "name": "envelopeId",
+              "description": "The unique ID of the envelope."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/userEnvelopes/{userEnvelopeId}",
+        "definition": {
+          "entityName": "UserEnvelope",
+          "schema": {
+            "$ref": "#/backend/entities/UserEnvelope"
+          },
+          "description": "Represents the association between a user and an envelope. Enforces path-based ownership via the /users/{userId} path. Supports Authorization Independence (no get() calls needed).",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique Firebase Auth ID of the user."
+            },
+            {
+              "name": "userEnvelopeId",
+              "description": "The unique ID of the user-envelope association."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "This Firestore structure prioritizes authorization independence and QAPs using denormalization. User data is stored under `/users/{userId}`, ensuring path-based ownership for private user data. The core application entities, `Fortune`, `Envelope`, and `UserEnvelope` are stored in root-level collections. Since authentication relies on Phone Auth, the `phoneNumber` is stored in the `User` document. This design avoids the need for `get()` calls in security rules, simplifying rule logic and enabling atomic operations. Specifically:\n\n*   **Authorization Independence**: The `UserEnvelope` does not need to access the user's roles or the envelope details to enforce ownership. It relies solely on path-based ownership (`/users/{userId}/userEnvelopes/{userEnvelopeId}`).\n*   **QAPs Support**: List operations on envelopes are simplified since access control is based on the ownership enforced by path-based rules.\n*   **Radical Consistency**: Path and entity names follow a consistent naming convention. Wildcards are descriptive (e.g., `{userId}`).\n"
+  }
+}

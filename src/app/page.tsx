@@ -65,7 +65,7 @@ export default function Home() {
       
       <div className="w-full max-w-sm bg-card/50 rounded-2xl shadow-lg border border-border/50 backdrop-blur-sm flex items-center justify-center p-8 z-10">
           <Suspense fallback={<EnvelopeGridSkeleton />}>
-              <EnvelopeGrid initialEnvelopes={envelopes.slice(0, 1)} />
+              <EnvelopeGrid initialEnvelopes={envelopes.slice(0, 1)} userId={user.uid} />
           </Suspense>
       </div>
 
