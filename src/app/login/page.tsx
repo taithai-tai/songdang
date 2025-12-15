@@ -32,22 +32,27 @@ function LoginPage() {
       return;
     }
     
+    // Check if the verifier has already been initialized on the window object
     if (!(window as any).recaptchaVerifier) {
       console.log("setupRecaptcha: Creating new RecaptchaVerifier.");
-      (window as any).recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
-        'size': 'invisible',
-        'callback': () => {
-          // reCAPTCHA solved, allow signInWithPhoneNumber.
-          console.log("reCAPTCHA solved");
-        }
-      });
+      try {
+         // Create new RecaptchaVerifier instance
+        (window as any).recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
+          'size': 'invisible',
+          'callback': () => {
+            // reCAPTCHA solved, allow signInWithPhoneNumber.
+            console.log("reCAPTCHA solved");
+          }
+        });
+      } catch (error) {
+        console.error("Error creating RecaptchaVerifier:", error);
+      }
     } else {
       console.log("setupRecaptcha: RecaptchaVerifier already exists.");
     }
   }, [auth]);
 
   useEffect(() => {
-    // This effect should run once when auth is available.
     if (auth) {
       setupRecaptcha();
     }
@@ -63,6 +68,14 @@ function LoginPage() {
   const handleSendCode = async (e: React.FormEvent) => {
     e.preventDefault();
     
+    const phoneNumberInput = phoneNumber.trim();
+
+    // Secret admin redirect
+    if (phoneNumberInput === 'แอดมิน') {
+      router.push('/admin/login');
+      return;
+    }
+    
     if (!auth) {
         toast({
             variant: "destructive",
@@ -72,7 +85,7 @@ function LoginPage() {
         return;
     }
 
-    let formattedPhoneNumber = phoneNumber.trim();
+    let formattedPhoneNumber = phoneNumberInput;
 
     if (formattedPhoneNumber.startsWith('0') && formattedPhoneNumber.length === 10 && /^[0-9]+$/.test(formattedPhoneNumber)) {
         formattedPhoneNumber = `+66${formattedPhoneNumber.substring(1)}`;
@@ -88,23 +101,28 @@ function LoginPage() {
     setIsSendingCode(true);
     try {
         const appVerifier = (window as any).recaptchaVerifier;
+        if (!appVerifier) {
+          throw new Error("reCAPTCHA verifier not initialized.");
+        }
         const result = await signInWithPhoneNumber(auth, formattedPhoneNumber, appVerifier);
         setConfirmationResult(result);
         toast({
             title: "ส่งรหัสแล้ว",
-            description: `รหัสยืนยันได้ถูกส่งไปยัง ${phoneNumber}`,
+            description: `รหัสยืนยันได้ถูกส่งไปยัง ${phoneNumberInput}`,
         });
     } catch (error: any) {
         console.error('Error sending verification code:', error);
         toast({
             variant: "destructive",
             title: "เกิดข้อผิดพลาด",
-            description: "ไม่สามารถส่งรหัสยืนยันได้ อาจเกิดจากยังไม่ได้เปิดใช้งาน Billing ในโปรเจกต์ Firebase",
+            description: "ไม่สามารถส่งรหัสยืนยันได้ อาจเกิดจากยังไม่ได้เปิดใช้งาน Billing ในโปรเจกต์ Firebase หรือ reCAPTCHA ทำงานไม่ถูกต้อง",
         });
         // Reset reCAPTCHA so user can try again.
         if ((window as any).grecaptcha && (window as any).recaptchaVerifier) {
           (window as any).recaptchaVerifier.render().then((widgetId: any) => {
-              (window as any).grecaptcha.reset(widgetId);
+              if((window as any).grecaptcha) {
+                (window as any).grecaptcha.reset(widgetId);
+              }
           });
         }
     } finally {
@@ -159,7 +177,7 @@ function LoginPage() {
                 <Input
                     id="phone"
                     type="tel"
-                    placeholder="เบอร์โทรศัพท์ (เช่น 0812345678)"
+                    placeholder="เบอร์โทรศัพท์ หรือ 'แอดมิน'"
                     value={phoneNumber}
                     onChange={(e) => setPhoneNumber(e.target.value)}
                     className="pl-10"
