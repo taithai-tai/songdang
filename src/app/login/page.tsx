@@ -68,10 +68,10 @@ function LoginPage() {
   const handleSendCode = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    const phoneNumberInput = phoneNumber.trim();
+    const phoneNumberInput = phoneNumber.trim().toLowerCase();
 
-    // Secret admin redirect
-    if (phoneNumberInput === 'แอดมิน') {
+    // Secret admin redirect, accepts both Thai and English
+    if (phoneNumberInput === 'แอดมิน' || phoneNumberInput === 'admin') {
       router.push('/admin/login');
       return;
     }
@@ -85,7 +85,7 @@ function LoginPage() {
         return;
     }
 
-    let formattedPhoneNumber = phoneNumberInput;
+    let formattedPhoneNumber = phoneNumber.trim();
 
     if (formattedPhoneNumber.startsWith('0') && formattedPhoneNumber.length === 10 && /^[0-9]+$/.test(formattedPhoneNumber)) {
         formattedPhoneNumber = `+66${formattedPhoneNumber.substring(1)}`;
@@ -93,7 +93,7 @@ function LoginPage() {
         toast({
             variant: "destructive",
             title: "เบอร์โทรศัพท์ไม่ถูกต้อง",
-            description: "กรุณาใส่เบอร์โทรศัพท์ 10 หลัก (เช่น 0812345678)",
+            description: "กรุณาใส่เบอร์โทรศัพท์ 10 หลัก (เช่น 0812345678) หรือคำว่า 'admin'",
         });
         return;
     }
@@ -108,7 +108,7 @@ function LoginPage() {
         setConfirmationResult(result);
         toast({
             title: "ส่งรหัสแล้ว",
-            description: `รหัสยืนยันได้ถูกส่งไปยัง ${phoneNumberInput}`,
+            description: `รหัสยืนยันได้ถูกส่งไปยัง ${phoneNumber.trim()}`,
         });
     } catch (error: any) {
         console.error('Error sending verification code:', error);
