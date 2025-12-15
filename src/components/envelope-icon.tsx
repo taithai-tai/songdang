@@ -10,7 +10,7 @@ interface EnvelopeIconProps {
 
 export function EnvelopeIcon({ isGoldenPaper, isOpened, onPaperClick, fortune, className }: EnvelopeIconProps) {
   return (
-    <div className={cn("relative h-full w-full overflow-hidden", className)}>
+    <div className={cn("relative h-full w-full", className)}>
       {/* Fortune Paper */}
       <div
         onClick={isOpened ? onPaperClick : undefined}
@@ -42,27 +42,31 @@ export function EnvelopeIcon({ isGoldenPaper, isOpened, onPaperClick, fortune, c
         </div>
       </div>
 
-      {/* Envelope Body */}
-      <div
-        className={cn(
-          "absolute bottom-0 left-0 w-full h-full bg-red-600 border border-red-800/50 rounded-lg shadow-md z-20"
-        )}
-        style={{
-          clipPath: 'polygon(0 0, 100% 0, 100% 100%, 0% 100%)'
-        }}
-      />
-      
-      {/* Envelope Flap */}
-      <div
-        className={cn(
-          "absolute top-0 left-0 w-full h-1/2 bg-red-700 transition-transform duration-500 ease-in-out origin-top rounded-t-lg border-t border-x border-red-800/50 z-30",
-          isOpened ? "rotate-x-180" : "rotate-x-0"
-        )}
-        style={{
-          transformStyle: "preserve-3d",
-          clipPath: 'polygon(0% 0%, 100% 0%, 50% 100%)'
-        }}
-      />
+      {/* Envelope Body Wrapper with overflow hidden */}
+      <div className="absolute inset-0 z-20 overflow-hidden rounded-lg">
+        {/* Envelope Body */}
+        <div
+          className={cn(
+            "absolute bottom-0 left-0 w-full h-full bg-red-600 border border-red-800/50 rounded-lg shadow-md"
+          )}
+          style={{
+            clipPath: 'polygon(0 0, 100% 0, 100% 100%, 0% 100%)'
+          }}
+        />
+        
+        {/* Envelope Flap */}
+        <div
+          className={cn(
+            "absolute top-0 left-0 w-full h-1/2 bg-red-700 transition-transform duration-500 ease-in-out origin-top rounded-t-lg border-t border-x border-red-800/50",
+            isOpened ? "rotate-x-180" : "rotate-x-0"
+          )}
+          style={{
+            transformStyle: "preserve-3d",
+            clipPath: 'polygon(0% 0%, 100% 0%, 50% 100%)'
+          }}
+        />
+      </div>
+
 
        {/* Golden Star for unopened golden envelope */}
        {isGoldenPaper && !isOpened && (
