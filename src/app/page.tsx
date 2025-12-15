@@ -49,7 +49,10 @@ export default function Home() {
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-4 sm:p-8 md:p-12 starry-night">
-      <div className="absolute top-4 right-4 z-20">
+      <div className="absolute top-4 right-4 z-20 flex items-center gap-4">
+        {user.phoneNumber && (
+          <span className="text-sm text-foreground/80">{user.phoneNumber}</span>
+        )}
         <Button variant="outline" onClick={handleLogout}>
           ออกจากระบบ
         </Button>
