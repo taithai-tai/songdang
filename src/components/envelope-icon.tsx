@@ -15,11 +15,11 @@ export function EnvelopeIcon({ isGoldenPaper, isOpened, onPaperClick, fortune, c
       <div
         onClick={isOpened ? onPaperClick : undefined}
         className={cn(
-          "absolute bottom-0 left-1/2 -translate-x-1/2 w-[90%] h-[90%] rounded-t-sm transition-transform duration-1000 ease-out origin-bottom z-0",
+          "absolute bottom-0 left-1/2 -translate-x-1/2 w-[90%] h-full rounded-t-sm transition-transform duration-1000 ease-out origin-bottom z-0",
           isGoldenPaper ? "bg-yellow-300" : "bg-white",
           isOpened
             ? "translate-y-[-60%] delay-500 cursor-pointer hover:translate-y-[-62%]"
-            : "translate-y-[95%]",
+            : "translate-y-[100%]",
           "shadow-lg"
         )}
       >
