@@ -1,0 +1,148 @@
+/**
+ * Core Philosophy: This ruleset enforces a strict security model centered around user authentication and data ownership, as requested for the Golden Fortune Envelopes application. All actions that involve user-specific data require the user to be signed in. The primary goal is to protect user privacy and ensure data integrity.
+ *
+ * Data Structure: The data is organized into public and private collections.
+ * - `/fortunes` and `/envelopes` are top-level collections containing public, read-only data that all users can see. These are likely managed by a backend admin process.
+ * - `/users/{userId}` is a top-level collection where each document represents a user's profile. All private user data, such as the envelopes they have opened, is stored in subcollections under their specific user document.
+ * - `/users/{userId}/userEnvelopes` is a subcollection containing records of envelopes opened by a specific user.
+ *
+ * Key Security Decisions:
+ * - Login Required: Based on the requirement to "login via LINE before they can participate," all operations on user-specific data are gated behind an authentication check (`isSignedIn()`).
+ * - User Privacy: Listing all documents in the `/users` collection is explicitly disallowed to prevent user enumeration and protect privacy.
+ * - Strict Ownership: A user can only access data within their own document tree (e.g., `/users/{their_own_uid}/...`). This is enforced using path-based security rules.
+ * - Read-Only Public Data: The `/fortunes` and `/envelopes` collections are configured to be read-only for all clients, preventing any unauthorized modification of core application data. Writes to these collections must be performed using a privileged server environment (e.g., Admin SDK).
+ *
+ * Denormalization for Authorization: The rules are designed to be fast and efficient by avoiding `get()` calls. The `/users/{userId}/userEnvelopes` path structure inherently provides the necessary ownership information (the `userId`). Additionally, the `UserEnvelope` document contains a `userId` field, which is validated against the path on creation to ensure data consistency without needing extra database reads.
+ *
+ * Structural Segregation: The design correctly segregates public data (`fortunes`, `envelopes`) from private user data (`/users/{userId}/...`) by placing them in different collections. This makes it simple and performant to write rules that allow public listing of global data while strictly controlling access to private data.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions for reusable logic
+    /**
+     * Checks if the user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the authenticated user's UID matches the provided userId from the path.
+     * This is the primary function for enforcing data ownership.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * A robust check for update and delete operations.
+     * Ensures the user is the owner AND the document actually exists.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * Validates required relational fields on User document creation.
+     * In prototyping mode, we only validate fields critical for authorization and data integrity.
+     */
+    function isValidUserCreate(userId) {
+      let incomingData = request.resource.data;
+      return incomingData.id == userId;
+    }
+
+    /**
+     * Enforces immutability of critical fields on User document update.
+     * Prevents changing the core identifier of the user document.
+     */
+    function isValidUserUpdate() {
+      let incomingData = request.resource.data;
+      let existingData = resource.data;
+      return incomingData.id == existingData.id;
+    }
+    
+    /**
+     * Validates required relational fields on UserEnvelope document creation.
+     * Ensures the document is correctly linked to the user in the path.
+     */
+    function isValidUserEnvelopeCreate(userId) {
+      let incomingData = request.resource.data;
+      return incomingData.userId == userId;
+    }
+
+    /**
+     * Enforces immutability of critical fields on UserEnvelope document update.
+     * Prevents re-assigning the envelope record to a different user or envelope.
+     */
+    function isValidUserEnvelopeUpdate() {
+      let incomingData = request.resource.data;
+      let existingData = resource.data;
+      return incomingData.userId == existingData.userId
+          && incomingData.envelopeId == existingData.envelopeId;
+    }
+
+    /**
+     * @description Controls access to user profile documents.
+     * @path /users/{userId}
+     * @allow (create) An authenticated user creating their own profile document: `auth.uid == userId`.
+     * @deny (get) An authenticated user trying to read another user's profile: `auth.uid != userId`.
+     * @deny (list) Any user, authenticated or not, trying to list all users.
+     * @principle Restricts access to a user's own data tree and prevents user enumeration.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidUserCreate(userId);
+      allow update: if isExistingOwner(userId) && isValidUserUpdate();
+      allow delete: if isExistingOwner(userId);
+
+      /**
+       * @description Controls access to the record of an envelope a user has opened.
+       * @path /users/{userId}/userEnvelopes/{userEnvelopeId}
+       * @allow (get, list, create) An authenticated user accessing envelopes within their own data: `auth.uid == userId`.
+       * @deny (get) An authenticated user trying to read envelopes belonging to another user.
+       * @deny (create) An authenticated user trying to create an envelope record for another user.
+       * @principle Enforces strict path-based ownership for a user's private subcollections.
+       */
+      match /userEnvelopes/{userEnvelopeId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidUserEnvelopeCreate(userId);
+        allow update: if isExistingOwner(userId) && isValidUserEnvelopeUpdate();
+        allow delete: if isExistingOwner(userId);
+      }
+    }
+    
+    /**
+     * @description Controls access to the global collection of fortune messages.
+     * @path /fortunes/{fortuneId}
+     * @allow (get, list) Any user, including unauthenticated ones, can read fortune messages.
+     * @deny (create, update, delete) All clients are forbidden from writing to this collection.
+     * @principle Secures global, public data as read-only. Modifications must be done via a trusted server environment.
+     */
+    match /fortunes/{fortuneId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    /**
+     * @description Controls access to the global collection of envelopes.
+     * @path /envelopes/{envelopeId}
+     * @allow (get, list) Any user, including unauthenticated ones, can read envelope data.
+     * @deny (create, update, delete) All clients are forbidden from writing to this collection.
+     * @principle Secures global, public data as read-only. Modifications must be done via a trusted server environment.
+     */
+    match /envelopes/{envelopeId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}
