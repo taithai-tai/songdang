@@ -1,31 +1,49 @@
 
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { useUser, useAuth } from '@/firebase';
-import { Github, Mail } from 'lucide-react';
+import { Phone } from 'lucide-react';
 import {
-  signInWithRedirect,
-  GoogleAuthProvider,
-  OAuthProvider,
+  RecaptchaVerifier,
+  signInWithPhoneNumber,
+  type ConfirmationResult,
 } from 'firebase/auth';
-
-// Define the 'Line' icon as a functional component
-const Line = (props: React.SVGProps<SVGSVGElement>) => (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 256 256" {...props}>
-        <path d="M256 128c0 70.69-57.31 128-128 128S0 198.69 0 128S57.31 0 128 0s128 57.31 128 128" />
-        <path fill="#fff" d="M116.14 186.29h23.09V157.5a6.3 6.3 0 0 1 6.3-6.3h10.37a6.3 6.3 0 0 1 6.3 6.3v28.79h22.61V120.3h-22.61v22.84a6.3 6.3 0 0 1-6.3 6.3h-10.37a6.3 6.3 0 0 1-6.3-6.3V120.3h-23.09zM73.23 186.29h23.09V120.3H73.23z" />
-        <path fill="#fff" d="M129.5 106.94a13.36 13.36 0 0 1-13.24-13.48c0-7.45 5.93-13.48 13.24-13.48a13.36 13.36 0 0 1 13.24 13.48c0 7.45-5.93 13.48-13.24 13.48m-56.27 0a13.36 13.36 0 0 1-13.24-13.48c0-7.45 5.93-13.48 13.24-13.48a13.36 13.36 0 0 1 13.24 13.48c0 7.45-5.93 13.48-13.24 13.48" />
-    </svg>
-);
-
+import { useToast } from '@/hooks/use-toast';
 
 function LoginPage() {
   const router = useRouter();
   const auth = useAuth();
   const { user, isUserLoading } = useUser();
+  const { toast } = useToast();
+
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [verificationCode, setVerificationCode] = useState('');
+  const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
+  const [isSendingCode, setIsSendingCode] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
+
+  const setupRecaptcha = useCallback(() => {
+    if (!auth) return;
+    // It's important that the container is visible, but the reCAPTCHA itself is not.
+    // Firebase handles making the reCAPTCHA invisible.
+    if (!(window as any).recaptchaVerifier) {
+      (window as any).recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
+        'size': 'invisible',
+        'callback': () => {
+          // reCAPTCHA solved, allow signInWithPhoneNumber.
+        }
+      });
+    }
+  }, [auth]);
+
+  useEffect(() => {
+    setupRecaptcha();
+  }, [setupRecaptcha]);
+  
 
   useEffect(() => {
     if (!isUserLoading && user) {
@@ -33,12 +51,62 @@ function LoginPage() {
     }
   }, [user, isUserLoading, router]);
 
-  const handleLineLogin = async () => {
+  const handleSendCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!phoneNumber || !/^\+?[0-9]{10,15}$/.test(phoneNumber)) {
+        toast({
+            variant: "destructive",
+            title: "เบอร์โทรศัพท์ไม่ถูกต้อง",
+            description: "กรุณาใส่เบอร์โทรศัพท์ที่ถูกต้อง (เช่น +66812345678)",
+        });
+        return;
+    }
+    
+    setIsSendingCode(true);
     try {
-      const provider = new OAuthProvider('oidc.line');
-      await signInWithRedirect(auth, provider);
-    } catch (error) {
-      console.error('Error during LINE login:', error);
+        const appVerifier = (window as any).recaptchaVerifier;
+        const result = await signInWithPhoneNumber(auth, phoneNumber, appVerifier);
+        setConfirmationResult(result);
+        toast({
+            title: "ส่งรหัสแล้ว",
+            description: `รหัสยืนยันได้ถูกส่งไปยัง ${phoneNumber}`,
+        });
+    } catch (error: any) {
+        console.error('Error sending verification code:', error);
+        toast({
+            variant: "destructive",
+            title: "เกิดข้อผิดพลาด",
+            description: error.message || "ไม่สามารถส่งรหัสยืนยันได้",
+        });
+        // Reset reCAPTCHA so user can try again.
+        (window as any).recaptchaVerifier.render().then((widgetId: any) => {
+            (window as any).grecaptcha.reset(widgetId);
+        });
+    } finally {
+        setIsSendingCode(false);
+    }
+  };
+
+  const handleVerifyCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!verificationCode || !confirmationResult) return;
+
+    setIsVerifying(true);
+    try {
+        await confirmationResult.confirm(verificationCode);
+        // User is signed in. The useEffect will redirect.
+        toast({
+            title: "เข้าสู่ระบบสำเร็จ!",
+        });
+    } catch (error: any) {
+        console.error('Error verifying code:', error);
+        toast({
+            variant: "destructive",
+            title: "รหัสยืนยันไม่ถูกต้อง",
+            description: "กรุณาตรวจสอบรหัสแล้วลองอีกครั้ง",
+        });
+    } finally {
+        setIsVerifying(false);
     }
   };
 
@@ -57,17 +125,49 @@ function LoginPage() {
           ซองอั่งเปาแห่งโชคชะตา
         </h1>
         <p className="mt-4 text-lg md:text-xl text-foreground/80">
-          กรุณาเข้าสู่ระบบด้วย LINE เพื่อเปิดซองนำโชคของคุณ
+          กรุณาเข้าสู่ระบบด้วยเบอร์โทรศัพท์เพื่อเปิดซองนำโชคของคุณ
         </p>
-        <div className="mt-8 flex flex-col gap-4">
-          <Button
-            onClick={handleLineLogin}
-            className="w-full bg-[#00B900] text-white hover:bg-[#00A300]"
-          >
-            <Line className="mr-2 h-5 w-5" />
-            เข้าสู่ระบบด้วย LINE
-          </Button>
-        </div>
+
+        {!confirmationResult ? (
+          <form onSubmit={handleSendCode} className="mt-8 flex flex-col gap-4">
+             <div className="relative">
+                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                <Input
+                    id="phone"
+                    type="tel"
+                    placeholder="เบอร์โทรศัพท์ (เช่น +66812345678)"
+                    value={phoneNumber}
+                    onChange={(e) => setPhoneNumber(e.target.value)}
+                    className="pl-10"
+                    required
+                />
+            </div>
+            <Button type="submit" disabled={isSendingCode} className="w-full">
+              {isSendingCode ? "กำลังส่งรหัส..." : "รับรหัสยืนยัน"}
+            </Button>
+          </form>
+        ) : (
+          <form onSubmit={handleVerifyCode} className="mt-8 flex flex-col gap-4">
+            <Input
+              id="code"
+              type="text"
+              placeholder="รหัสยืนยัน 6 หลัก"
+              value={verificationCode}
+              onChange={(e) => setVerificationCode(e.target.value)}
+              required
+            />
+            <Button type="submit" disabled={isVerifying} className="w-full">
+              {isVerifying ? "กำลังยืนยัน..." : "ยืนยันและเข้าสู่ระบบ"}
+            </Button>
+             <Button variant="link" onClick={() => setConfirmationResult(null)}>
+              เปลี่ยนเบอร์โทรศัพท์
+            </Button>
+          </form>
+        )}
+        
+        {/* This div is necessary for the invisible reCAPTCHA */}
+        <div id="recaptcha-container" className="mt-4"></div>
+
         <footer className="mt-8 text-center text-sm text-muted-foreground z-10">
             <p>สร้างขึ้นด้วยความรักสำหรับเทศกาลมงคล</p>
         </footer>

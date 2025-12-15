@@ -11,9 +11,9 @@
           "type": "string",
           "description": "Unique identifier for the user entity."
         },
-        "lineUserId": {
+        "phoneNumber": {
           "type": "string",
-          "description": "The unique user ID provided by LINE for authentication."
+          "description": "The user's phone number used for authentication."
         },
         "registrationDate": {
           "type": "string",
@@ -23,7 +23,7 @@
       },
       "required": [
         "id",
-        "lineUserId",
+        "phoneNumber",
         "registrationDate"
       ]
     },
@@ -111,7 +111,7 @@
   },
   "auth": {
     "providers": [
-      "line"
+      "phone"
     ]
   },
   "firestore": {
@@ -123,7 +123,7 @@
           "schema": {
             "$ref": "#/backend/entities/User"
           },
-          "description": "Stores user data, authenticated via LINE. Uses path-based ownership for user-specific data.",
+          "description": "Stores user data, authenticated via Phone. Uses path-based ownership for user-specific data.",
           "params": [
             {
               "name": "userId",
@@ -185,6 +185,6 @@
         }
       }
     ],
-    "reasoning": "This Firestore structure prioritizes authorization independence and QAPs using denormalization. User data is stored under `/users/{userId}`, ensuring path-based ownership for private user data. The core application entities, `Fortune`, `Envelope`, and `UserEnvelope` are stored in root-level collections. Since authentication relies on LINE, the `lineUserId` is stored in the `User` document. This design avoids the need for `get()` calls in security rules, simplifying rule logic and enabling atomic operations. Specifically:\n\n*   **Authorization Independence**: The `UserEnvelope` does not need to access the user's roles or the envelope details to enforce ownership. It relies solely on path-based ownership (`/users/{userId}/userEnvelopes/{userEnvelopeId}`).\n*   **QAPs Support**: List operations on envelopes are simplified since access control is based on the ownership enforced by path-based rules.\n*   **Radical Consistency**: Path and entity names follow a consistent naming convention. Wildcards are descriptive (e.g., `{userId}`).\n"
+    "reasoning": "This Firestore structure prioritizes authorization independence and QAPs using denormalization. User data is stored under `/users/{userId}`, ensuring path-based ownership for private user data. The core application entities, `Fortune`, `Envelope`, and `UserEnvelope` are stored in root-level collections. Since authentication relies on Phone Auth, the `phoneNumber` is stored in the `User` document. This design avoids the need for `get()` calls in security rules, simplifying rule logic and enabling atomic operations. Specifically:\n\n*   **Authorization Independence**: The `UserEnvelope` does not need to access the user's roles or the envelope details to enforce ownership. It relies solely on path-based ownership (`/users/{userId}/userEnvelopes/{userEnvelopeId}`).\n*   **QAPs Support**: List operations on envelopes are simplified since access control is based on the ownership enforced by path-based rules.\n*   **Radical Consistency**: Path and entity names follow a consistent naming convention. Wildcards are descriptive (e.g., `{userId}`).\n"
   }
 }
