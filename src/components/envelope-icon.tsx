@@ -18,8 +18,8 @@ export function EnvelopeIcon({ isGolden, isOpened, className, ...props }: Envelo
         strokeLinejoin="round"
         className={cn(
           "h-full w-full transition-all duration-500",
-          isGolden ? "stroke-primary fill-primary/10" : "stroke-muted-foreground/30 fill-muted-foreground/5",
-          isOpened && (isGolden ? "stroke-primary/30 fill-primary/5" : "stroke-muted-foreground/20 fill-muted-foreground/0"),
+          isGolden ? "stroke-primary fill-primary/10" : "stroke-accent fill-accent/10",
+          isOpened && (isGolden ? "stroke-primary/30 fill-primary/5" : "stroke-accent/20 fill-accent/5"),
           className
         )}
         {...props}

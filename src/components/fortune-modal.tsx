@@ -10,13 +10,6 @@ import {
 import { cn } from "@/lib/utils";
 import { useEffect, useState } from "react";
 
-interface FortuneModalProps {
-  isOpen: boolean;
-  onOpenChange: (isOpen: boolean) => void;
-  fortune: string | null;
-  isGolden: boolean;
-}
-
 const GoldenConfetti = () => {
     const [isClient, setIsClient] = useState(false);
     useEffect(() => {
@@ -60,7 +53,7 @@ const GoldenConfetti = () => {
 export function FortuneModal({ isOpen, onOpenChange, fortune, isGolden }: FortuneModalProps) {
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className={cn("max-w-md text-center overflow-hidden", isGolden && "border-primary border-2 shadow-primary/30 shadow-2xl")}>
+      <DialogContent className={cn("max-w-md text-center overflow-hidden", isGolden ? "border-primary border-2 shadow-primary/30 shadow-2xl" : "border-accent")}>
         {isGolden && <GoldenConfetti />}
         <DialogHeader className="z-10 relative">
           <DialogTitle className={cn("font-headline text-3xl", isGolden ? "text-primary" : "text-foreground")}>
