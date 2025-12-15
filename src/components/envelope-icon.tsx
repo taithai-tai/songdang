@@ -19,7 +19,7 @@ export function EnvelopeIcon({ isGoldenPaper, isOpened, onPaperClick, fortune, c
           isGoldenPaper ? "bg-yellow-300" : "bg-white",
           isOpened
             ? "translate-y-[-60%] delay-500 cursor-pointer hover:translate-y-[-62%]"
-            : "translate-y-[99%]",
+            : "translate-y-full",
           "shadow-lg"
         )}
       >
