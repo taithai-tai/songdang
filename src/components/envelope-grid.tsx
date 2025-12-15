@@ -107,6 +107,7 @@ export function EnvelopeGrid({ initialEnvelopes }: EnvelopeGridProps) {
           isGoldenPaper={isEffectivelyGolden}
           isOpened={isOpened}
           onPaperClick={handlePaperClick}
+          fortune={selectedFortune}
         />
       </motion.div>
 
