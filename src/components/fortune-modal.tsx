@@ -49,7 +49,7 @@ const GoldenConfetti = () => {
                         transform: translateY(-20px) rotate(0deg);
                     }
                     to {
-                        transform: translateY(120%) rotate(360deg);
+                        transform: translateY(120vh) rotate(360deg);
                     }
                 }
             `}</style>
@@ -60,18 +60,27 @@ const GoldenConfetti = () => {
 export function FortuneModal({ isOpen, onOpenChange, fortune, isGolden }: FortuneModalProps) {
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className={cn("max-w-md text-center overflow-hidden", isGolden ? "border-yellow-400 border-2 shadow-yellow-400/30 shadow-2xl" : "border-accent")}>
+      <DialogContent className={cn(
+          "max-w-md text-center overflow-hidden border-4", 
+          isGolden ? "bg-yellow-50 border-yellow-400 shadow-yellow-400/30 shadow-2xl" : "bg-white border-gray-200"
+      )}>
         {isGolden && <GoldenConfetti />}
-        <DialogHeader className="z-10 relative">
-          <DialogTitle className={cn("font-headline text-3xl", isGolden ? "text-yellow-300" : "text-foreground")}>
+        <DialogHeader className="z-10 relative pt-4">
+          <DialogTitle className={cn(
+              "font-headline text-3xl", 
+              isGolden ? "text-yellow-600" : "text-red-700"
+          )}>
             {isGolden ? "ซองทองคำ!" : "คำทำนายของคุณ"}
           </DialogTitle>
-          <DialogDescription className="text-muted-foreground pt-2">
+          <DialogDescription className={cn("pt-2", isGolden ? "text-yellow-700/80" : "text-gray-500")}>
             {isGolden ? "นี่คือข้อความพิเศษสำหรับคุณ" : "นี่คือโชคลาภสำหรับปีนี้"}
           </DialogDescription>
         </DialogHeader>
         <div className="py-8 z-10 relative">
-          <p className={cn("font-body text-2xl leading-relaxed", isGolden ? "text-yellow-200" : "text-accent")}>{fortune}</p>
+          <p className={cn(
+              "font-body text-2xl leading-relaxed", 
+              isGolden ? "text-yellow-800" : "text-gray-800"
+          )}>{fortune}</p>
         </div>
       </DialogContent>
     </Dialog>

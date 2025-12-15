@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import type { EnvelopeData } from '@/lib/types';
 import { goldenFortune, getRandomFortune } from '@/lib/fortunes';
 import { FortuneModal } from './fortune-modal';
@@ -11,7 +11,7 @@ interface EnvelopeGridProps {
   initialEnvelopes: EnvelopeData[];
 }
 
-const ENVELOPE_STATE_KEY = 'fortuneEnvelopeState';
+const ENVELOPE_STATE_KEY = 'fortuneEnvelopeState_v2';
 
 export function EnvelopeGrid({ initialEnvelopes }: EnvelopeGridProps) {
   const [isOpened, setIsOpened] = useState(false);
@@ -28,9 +28,6 @@ export function EnvelopeGrid({ initialEnvelopes }: EnvelopeGridProps) {
         setIsOpened(isOpened);
         setSelectedFortune(selectedFortune);
         setIsCurrentGolden(isCurrentGolden);
-        if (isOpened) {
-          setIsModalOpen(true);
-        }
       }
     } catch (error) {
       console.error("Failed to parse envelope state from localStorage", error);
@@ -38,18 +35,18 @@ export function EnvelopeGrid({ initialEnvelopes }: EnvelopeGridProps) {
     setIsLoaded(true);
   }, []);
 
-  const saveState = (state: { isOpened: boolean; selectedFortune: string | null; isCurrentGolden: boolean }) => {
+  const saveState = useCallback((state: { isOpened: boolean; selectedFortune: string | null; isCurrentGolden: boolean }) => {
     try {
       localStorage.setItem(ENVELOPE_STATE_KEY, JSON.stringify(state));
     } catch (error) {
       console.error("Failed to save envelope state to localStorage", error);
     }
-  };
+  }, []);
   
   const handleEnvelopeClick = (envelope: EnvelopeData) => {
     if (isOpened) {
-      setIsModalOpen(true);
-      return;
+        setIsModalOpen(true);
+        return;
     }
 
     const newIsGolden = envelope.isGolden;
@@ -58,13 +55,23 @@ export function EnvelopeGrid({ initialEnvelopes }: EnvelopeGridProps) {
     setIsOpened(true);
     setIsCurrentGolden(newIsGolden);
     setSelectedFortune(newFortune);
-    setIsModalOpen(true);
+
+    // Open modal after animation
+    setTimeout(() => {
+        setIsModalOpen(true);
+    }, 1500); // 1000ms for paper slide + 500ms for flap
 
     saveState({
       isOpened: true,
       selectedFortune: newFortune,
       isCurrentGolden: newIsGolden
     });
+  };
+
+  const handlePaperClick = () => {
+    if (isOpened) {
+      setIsModalOpen(true);
+    }
   };
 
   const itemVariants = {
@@ -81,6 +88,9 @@ export function EnvelopeGrid({ initialEnvelopes }: EnvelopeGridProps) {
     return null; // Don't render until state is loaded from localStorage
   }
 
+  // Determine if the pre-saved state is golden, or if the initial envelope is golden
+  const isEffectivelyGolden = isOpened ? isCurrentGolden : envelope.isGolden;
+
   return (
     <div className="w-full flex justify-center">
       <motion.div
@@ -88,13 +98,15 @@ export function EnvelopeGrid({ initialEnvelopes }: EnvelopeGridProps) {
         variants={itemVariants}
         initial="hidden"
         animate="visible"
-        className="w-32 h-24 md:w-40 md:h-32 cursor-pointer"
-        onClick={() => handleEnvelopeClick(envelope)}
+        className="w-32 h-40 md:w-40 md:h-52"
+        onClick={!isOpened ? () => handleEnvelopeClick(envelope) : undefined}
         aria-label={`ซองจดหมาย`}
+        style={{ perspective: "1000px", cursor: isOpened ? 'default' : 'pointer' }}
       >
         <EnvelopeIcon
-          isGolden={isCurrentGolden || envelope.isGolden}
+          isGoldenPaper={isEffectivelyGolden}
           isOpened={isOpened}
+          onPaperClick={handlePaperClick}
         />
       </motion.div>
 
