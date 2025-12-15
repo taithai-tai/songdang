@@ -98,7 +98,7 @@ export function EnvelopeGrid({ initialEnvelopes }: EnvelopeGridProps) {
         variants={itemVariants}
         initial="hidden"
         animate="visible"
-        className="w-32 h-40 md:w-40 md:h-52"
+        className="w-40 h-32 md:w-52 md:h-40"
         onClick={!isOpened ? () => handleEnvelopeClick(envelope) : undefined}
         aria-label={`ซองจดหมาย`}
         style={{ perspective: "1000px", cursor: isOpened ? 'default' : 'pointer' }}

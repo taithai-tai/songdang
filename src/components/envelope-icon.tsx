@@ -14,11 +14,11 @@ export function EnvelopeIcon({ isGoldenPaper, isOpened, onPaperClick, className 
       <div
         onClick={isOpened ? onPaperClick : undefined}
         className={cn(
-          "absolute bottom-0 left-1/2 -translate-x-1/2 w-[85%] h-[90%] rounded-t-sm transition-transform duration-1000 ease-out origin-bottom",
+          "absolute bottom-0 left-1/2 -translate-x-1/2 w-[90%] h-[85%] rounded-t-sm transition-transform duration-1000 ease-out origin-bottom",
           isGoldenPaper ? "bg-yellow-300" : "bg-white",
           isOpened
             ? "translate-y-[-60%] delay-500 cursor-pointer hover:translate-y-[-62%]"
-            : "translate-y-full",
+            : "translate-y-[85%]", // Adjust initial position to be hidden inside
           "shadow-lg"
         )}
       >
@@ -48,7 +48,7 @@ export function EnvelopeIcon({ isGoldenPaper, isOpened, onPaperClick, className 
         )}
         style={{
           transformStyle: "preserve-3d",
-          clipPath: 'polygon(0% 0%, 100% 0%, 50% 60%)'
+          clipPath: 'polygon(0% 0%, 100% 0%, 50% 100%)' // Adjusted for horizontal envelope
         }}
       />
 
