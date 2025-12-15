@@ -27,7 +27,9 @@ function LoginPage() {
   const [isVerifying, setIsVerifying] = useState(false);
 
   const setupRecaptcha = useCallback(() => {
+    // We need to make sure auth is available before creating the verifier
     if (!auth) return;
+    
     // It's important that the container is visible, but the reCAPTCHA itself is not.
     // Firebase handles making the reCAPTCHA invisible.
     if (!(window as any).recaptchaVerifier) {
@@ -41,8 +43,11 @@ function LoginPage() {
   }, [auth]);
 
   useEffect(() => {
-    setupRecaptcha();
-  }, [setupRecaptcha]);
+    // Only setup reCAPTCHA when auth is available.
+    if (auth) {
+      setupRecaptcha();
+    }
+  }, [auth, setupRecaptcha]);
   
 
   useEffect(() => {
@@ -54,6 +59,16 @@ function LoginPage() {
   const handleSendCode = async (e: React.FormEvent) => {
     e.preventDefault();
     
+    // Check for auth object before proceeding
+    if (!auth) {
+        toast({
+            variant: "destructive",
+            title: "เกิดข้อผิดพลาด",
+            description: "ระบบยืนยันตัวตนยังไม่พร้อมใช้งาน โปรดลองอีกครั้ง",
+        });
+        return;
+    }
+
     let formattedPhoneNumber = phoneNumber.trim();
 
     // Validate and format for Thai numbers
@@ -85,9 +100,11 @@ function LoginPage() {
             description: "ไม่สามารถส่งรหัสยืนยันได้ โปรดตรวจสอบว่าคุณได้เปิดใช้งาน Billing ในโปรเจกต์ Firebase แล้ว",
         });
         // Reset reCAPTCHA so user can try again.
-        (window as any).recaptchaVerifier.render().then((widgetId: any) => {
-            (window as any).grecaptcha.reset(widgetId);
-        });
+        if ((window as any).grecaptcha && (window as any).recaptchaVerifier) {
+          (window as any).recaptchaVerifier.render().then((widgetId: any) => {
+              (window as any).grecaptcha.reset(widgetId);
+          });
+        }
     } finally {
         setIsSendingCode(false);
     }
