@@ -45,7 +45,7 @@ export function EnvelopeIcon({ isGoldenPaper, isOpened, onPaperClick, fortune, c
       {/* Envelope Body */}
       <div
         className={cn(
-          "absolute bottom-0 left-0 w-full h-[150%] bg-red-600 border border-red-800/50 rounded-lg shadow-md z-20"
+          "absolute bottom-0 left-0 w-full h-full bg-red-600 border border-red-800/50 rounded-lg shadow-md z-20"
         )}
       />
       
