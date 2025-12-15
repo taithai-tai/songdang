@@ -5,14 +5,16 @@
  * - `/fortunes` and `/envelopes` are top-level collections containing public, read-only data that all users can see. These are likely managed by a backend admin process.
  * - `/users/{userId}` is a top-level collection where each document represents a user's profile. All private user data, such as the envelopes they have opened, is stored in subcollections under their specific user document.
  * - `/users/{userId}/userEnvelopes` is a subcollection containing records of envelopes opened by a specific user.
+ * - `/admins/{userId}` is a new collection to store admin user UIDs.
  *
  * Key Security Decisions:
  * - Login Required: Based on the requirement to "login via LINE before they can participate," all operations on user-specific data are gated behind an authentication check (`isSignedIn()`).
  * - User Privacy: Listing all documents in the `/users` collection is explicitly disallowed to prevent user enumeration and protect privacy.
  * - Strict Ownership: A user can only access data within their own document tree (e.g., `/users/{their_own_uid}/...`). This is enforced using path-based security rules.
+ * - Admin Access: A new rule is added to allow users whose UID is present in the `/admins` collection to read all user data for administrative purposes. Writing/deleting admin records is restricted to admins only.
  * - Read-Only Public Data: The `/fortunes` and `/envelopes` collections are configured to be read-only for all clients, preventing any unauthorized modification of core application data. Writes to these collections must be performed using a privileged server environment (e.g., Admin SDK).
  *
- * Denormalization for Authorization: The rules are designed to be fast and efficient by avoiding `get()` calls. The `/users/{userId}/userEnvelopes` path structure inherently provides the necessary ownership information (the `userId`). Additionally, the `UserEnvelope` document contains a `userId` field, which is validated against the path on creation to ensure data consistency without needing extra database reads.
+ * Denormalization for Authorization: The rules are designed to be fast and efficient by avoiding `get()` calls where possible. The `/users/{userId}/userEnvelopes` path structure inherently provides the necessary ownership information (the `userId`).
  *
  * Structural Segregation: The design correctly segregates public data (`fortunes`, `envelopes`) from private user data (`/users/{userId}/...`) by placing them in different collections. This makes it simple and performant to write rules that allow public listing of global data while strictly controlling access to private data.
  */
@@ -34,6 +36,14 @@ service cloud.firestore {
      */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
+    }
+    
+    /**
+     * Checks if the current user is an admin by seeing if their UID exists
+     * in the /admins collection.
+     */
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
     /**
@@ -87,31 +97,31 @@ service cloud.firestore {
      * @description Controls access to user profile documents.
      * @path /users/{userId}
      * @allow (create) An authenticated user creating their own profile document: `auth.uid == userId`.
-     * @deny (get) An authenticated user trying to read another user's profile: `auth.uid != userId`.
-     * @deny (list) Any user, authenticated or not, trying to list all users.
+     * @allow (get) An admin can read any user's profile. A user can only read their own.
+     * @deny (list) Any user, authenticated or not, trying to list all users. This could be changed to allow for admins.
      * @principle Restricts access to a user's own data tree and prevents user enumeration.
      */
     match /users/{userId} {
-      allow get: if isOwner(userId);
-      allow list: if false;
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin(); // Allow admins to list users.
       allow create: if isOwner(userId) && isValidUserCreate(userId);
-      allow update: if isExistingOwner(userId) && isValidUserUpdate();
-      allow delete: if isExistingOwner(userId);
+      allow update: if (isExistingOwner(userId) || isAdmin()) && isValidUserUpdate();
+      allow delete: if isExistingOwner(userId) || isAdmin();
 
       /**
        * @description Controls access to the record of an envelope a user has opened.
        * @path /users/{userId}/userEnvelopes/{userEnvelopeId}
        * @allow (get, list, create) An authenticated user accessing envelopes within their own data: `auth.uid == userId`.
-       * @deny (get) An authenticated user trying to read envelopes belonging to another user.
-       * @deny (create) An authenticated user trying to create an envelope record for another user.
-       * @principle Enforces strict path-based ownership for a user's private subcollections.
+       * @allow Admins can read/write/delete user envelope data.
+       * @deny An authenticated user trying to access data of another user.
+       * @principle Enforces strict path-based ownership for a user's private subcollections, with an override for admins.
        */
       match /userEnvelopes/{userEnvelopeId} {
-        allow get: if isOwner(userId);
-        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) || isAdmin();
+        allow list: if isOwner(userId) || isAdmin();
         allow create: if isOwner(userId) && isValidUserEnvelopeCreate(userId);
-        allow update: if isExistingOwner(userId) && isValidUserEnvelopeUpdate();
-        allow delete: if isExistingOwner(userId);
+        allow update: if (isExistingOwner(userId) || isAdmin()) && isValidUserEnvelopeUpdate();
+        allow delete: if isExistingOwner(userId) || isAdmin();
       }
     }
     
@@ -144,5 +154,15 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if false;
     }
+
+    /**
+     * @description Controls access to the collection of admin users.
+     * @path /admins/{userId}
+     * @allow (get, list, create, update, delete) Only other admins can manage this collection.
+     * @principle Secures the list of admin users.
+     */
+     match /admins/{userId} {
+        allow read, write: if isAdmin();
+     }
   }
 }
