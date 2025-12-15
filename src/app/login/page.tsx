@@ -53,11 +53,17 @@ function LoginPage() {
 
   const handleSendCode = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!phoneNumber || !/^\+?[0-9]{10,15}$/.test(phoneNumber)) {
+    
+    let formattedPhoneNumber = phoneNumber.trim();
+
+    // Validate and format for Thai numbers
+    if (formattedPhoneNumber.startsWith('0') && formattedPhoneNumber.length === 10 && /^[0-9]+$/.test(formattedPhoneNumber)) {
+        formattedPhoneNumber = `+66${formattedPhoneNumber.substring(1)}`;
+    } else if (!/^\+66[0-9]{9}$/.test(formattedPhoneNumber)) {
         toast({
             variant: "destructive",
             title: "เบอร์โทรศัพท์ไม่ถูกต้อง",
-            description: "กรุณาใส่เบอร์โทรศัพท์ที่ถูกต้อง (เช่น +66812345678)",
+            description: "กรุณาใส่เบอร์โทรศัพท์ 10 หลัก (เช่น 0812345678)",
         });
         return;
     }
@@ -65,18 +71,18 @@ function LoginPage() {
     setIsSendingCode(true);
     try {
         const appVerifier = (window as any).recaptchaVerifier;
-        const result = await signInWithPhoneNumber(auth, phoneNumber, appVerifier);
+        const result = await signInWithPhoneNumber(auth, formattedPhoneNumber, appVerifier);
         setConfirmationResult(result);
         toast({
             title: "ส่งรหัสแล้ว",
-            description: `รหัสยืนยันได้ถูกส่งไปยัง ${phoneNumber}`,
+            description: `รหัสยืนยันได้ถูกส่งไปยัง ${formattedPhoneNumber}`,
         });
     } catch (error: any) {
         console.error('Error sending verification code:', error);
         toast({
             variant: "destructive",
             title: "เกิดข้อผิดพลาด",
-            description: error.message || "ไม่สามารถส่งรหัสยืนยันได้",
+            description: "ไม่สามารถส่งรหัสยืนยันได้ โปรดตรวจสอบว่าคุณได้เปิดใช้งาน Billing ในโปรเจกต์ Firebase แล้ว",
         });
         // Reset reCAPTCHA so user can try again.
         (window as any).recaptchaVerifier.render().then((widgetId: any) => {
@@ -135,7 +141,7 @@ function LoginPage() {
                 <Input
                     id="phone"
                     type="tel"
-                    placeholder="เบอร์โทรศัพท์ (เช่น +66812345678)"
+                    placeholder="เบอร์โทรศัพท์ (เช่น 0812345678)"
                     value={phoneNumber}
                     onChange={(e) => setPhoneNumber(e.target.value)}
                     className="pl-10"
