@@ -10,7 +10,7 @@ interface EnvelopeIconProps {
 
 export function EnvelopeIcon({ isGoldenPaper, isOpened, onPaperClick, fortune, className }: EnvelopeIconProps) {
   return (
-    <div className={cn("relative h-full w-full overflow-hidden", className)}>
+    <div className={cn("relative h-full w-full", className)}>
       {/* Fortune Paper */}
       <div
         onClick={isOpened ? onPaperClick : undefined}
@@ -19,7 +19,7 @@ export function EnvelopeIcon({ isGoldenPaper, isOpened, onPaperClick, fortune, c
           isGoldenPaper ? "bg-yellow-300" : "bg-white",
           isOpened
             ? "translate-y-[-60%] delay-500 cursor-pointer hover:translate-y-[-62%]"
-            : "translate-y-full",
+            : "translate-y-[99%]",
           "shadow-lg"
         )}
       >
