@@ -27,23 +27,27 @@ function LoginPage() {
   const [isVerifying, setIsVerifying] = useState(false);
 
   const setupRecaptcha = useCallback(() => {
-    // We need to make sure auth is available before creating the verifier
-    if (!auth) return;
+    if (!auth) {
+      console.log("setupRecaptcha: auth is not ready yet.");
+      return;
+    }
     
-    // It's important that the container is visible, but the reCAPTCHA itself is not.
-    // Firebase handles making the reCAPTCHA invisible.
     if (!(window as any).recaptchaVerifier) {
+      console.log("setupRecaptcha: Creating new RecaptchaVerifier.");
       (window as any).recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
         'size': 'invisible',
         'callback': () => {
           // reCAPTCHA solved, allow signInWithPhoneNumber.
+          console.log("reCAPTCHA solved");
         }
       });
+    } else {
+      console.log("setupRecaptcha: RecaptchaVerifier already exists.");
     }
   }, [auth]);
 
   useEffect(() => {
-    // Only setup reCAPTCHA when auth is available.
+    // This effect should run once when auth is available.
     if (auth) {
       setupRecaptcha();
     }
@@ -59,7 +63,6 @@ function LoginPage() {
   const handleSendCode = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Check for auth object before proceeding
     if (!auth) {
         toast({
             variant: "destructive",
@@ -71,7 +74,6 @@ function LoginPage() {
 
     let formattedPhoneNumber = phoneNumber.trim();
 
-    // Validate and format for Thai numbers
     if (formattedPhoneNumber.startsWith('0') && formattedPhoneNumber.length === 10 && /^[0-9]+$/.test(formattedPhoneNumber)) {
         formattedPhoneNumber = `+66${formattedPhoneNumber.substring(1)}`;
     } else if (!/^\+66[0-9]{9}$/.test(formattedPhoneNumber)) {
@@ -97,7 +99,7 @@ function LoginPage() {
         toast({
             variant: "destructive",
             title: "เกิดข้อผิดพลาด",
-            description: "ไม่สามารถส่งรหัสยืนยันได้ โปรดตรวจสอบว่าคุณได้เปิดใช้งาน Billing ในโปรเจกต์ Firebase แล้ว",
+            description: "ไม่สามารถส่งรหัสยืนยันได้ อาจเกิดจากยังไม่ได้เปิดใช้งาน Billing ในโปรเจกต์ Firebase",
         });
         // Reset reCAPTCHA so user can try again.
         if ((window as any).grecaptcha && (window as any).recaptchaVerifier) {
@@ -117,17 +119,10 @@ function LoginPage() {
     setIsVerifying(true);
     try {
         await confirmationResult.confirm(verificationCode);
-        // User is signed in. The useEffect will redirect.
         toast({
             title: "เข้าสู่ระบบสำเร็จ!",
         });
-    } catch (error: any) {
-        console.error('Error verifying code:', error);
-        toast({
-            variant: "destructive",
-            title: "รหัสยืนยันไม่ถูกต้อง",
-            description: "กรุณาตรวจสอบรหัสแล้วลองอีกครั้ง",
-        });
+    } catch (error: any) -
     } finally {
         setIsVerifying(false);
     }
@@ -188,7 +183,6 @@ function LoginPage() {
           </form>
         )}
         
-        {/* This div is necessary for the invisible reCAPTCHA */}
         <div id="recaptcha-container" className="mt-4"></div>
 
         <footer className="mt-8 text-center text-sm text-muted-foreground z-10">
