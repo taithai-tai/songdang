@@ -1,3 +1,4 @@
+"use client";
 import { cn } from "@/lib/utils";
 
 interface EnvelopeIconProps {
@@ -10,7 +11,7 @@ interface EnvelopeIconProps {
 
 export function EnvelopeIcon({ isGoldenPaper, isOpened, onPaperClick, fortune, className }: EnvelopeIconProps) {
   return (
-    <div className={cn("relative h-full w-full", className)}>
+    <div className={cn("relative h-full w-full overflow-hidden", className)}>
       {/* Fortune Paper */}
       <div
         onClick={isOpened ? onPaperClick : undefined}
@@ -19,7 +20,7 @@ export function EnvelopeIcon({ isGoldenPaper, isOpened, onPaperClick, fortune, c
           isGoldenPaper ? "bg-yellow-300" : "bg-white",
           isOpened
             ? "translate-y-[-60%] delay-500 cursor-pointer hover:translate-y-[-62%]"
-            : "translate-y-[99%]",
+            : "translate-y-full",
           "shadow-lg"
         )}
       >
@@ -45,7 +46,7 @@ export function EnvelopeIcon({ isGoldenPaper, isOpened, onPaperClick, fortune, c
       {/* Envelope Body */}
       <div
         className={cn(
-          "absolute bottom-0 left-0 w-full h-full bg-red-600 border border-red-800/50 rounded-lg shadow-md z-20"
+          "absolute bottom-0 left-0 w-full h-[150%] bg-red-600 border border-red-800/50 rounded-lg shadow-md z-20"
         )}
       />
       
