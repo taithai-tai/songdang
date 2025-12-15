@@ -16,12 +16,13 @@ export function EnvelopeIcon({ isGoldenPaper, isOpened, onPaperClick, fortune, c
       <div
         onClick={isOpened ? onPaperClick : undefined}
         className={cn(
-          "absolute bottom-0 left-1/2 -translate-x-1/2 w-[90%] h-[95%] rounded-t-sm transition-transform duration-1000 ease-out origin-bottom z-10",
+          "absolute bottom-0 left-1/2 -translate-x-1/2 w-[90%] h-[95%] rounded-t-sm transition-transform duration-1000 ease-out origin-bottom",
           isGoldenPaper ? "bg-yellow-300" : "bg-white",
           isOpened
             ? "translate-y-[-60%] delay-500 cursor-pointer hover:translate-y-[-62%]"
-            : "translate-y-[99%]",
-          "shadow-lg"
+            : "translate-y-0",
+          "shadow-lg",
+           isOpened ? "z-10" : "z-0" // Ensure paper is behind when closed
         )}
       >
         <div 
@@ -46,7 +47,9 @@ export function EnvelopeIcon({ isGoldenPaper, isOpened, onPaperClick, fortune, c
       {/* Envelope Body */}
       <div
         className={cn(
-          "absolute bottom-0 left-0 w-full h-[100%] bg-red-600 border border-red-800/50 rounded-lg shadow-md z-20"
+          "absolute bottom-0 left-0 w-full rounded-lg shadow-md",
+          "bg-red-600 border border-red-800/50",
+          "h-full z-20"
         )}
       />
       
