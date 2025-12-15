@@ -92,7 +92,7 @@ function LoginPage() {
         setConfirmationResult(result);
         toast({
             title: "ส่งรหัสแล้ว",
-            description: `รหัสยืนยันได้ถูกส่งไปยัง ${formattedPhoneNumber}`,
+            description: `รหัสยืนยันได้ถูกส่งไปยัง ${phoneNumber}`,
         });
     } catch (error: any) {
         console.error('Error sending verification code:', error);
@@ -122,7 +122,13 @@ function LoginPage() {
         toast({
             title: "เข้าสู่ระบบสำเร็จ!",
         });
-    } catch (error: any) -
+    } catch (error: any) {
+        console.error('Error verifying code:', error);
+        toast({
+            variant: "destructive",
+            title: "ยืนยันรหัสไม่สำเร็จ",
+            description: "รหัสที่คุณป้อนไม่ถูกต้องหรือหมดอายุแล้ว โปรดลองอีกครั้ง",
+        });
     } finally {
         setIsVerifying(false);
     }
