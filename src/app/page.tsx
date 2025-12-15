@@ -5,10 +5,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 function EnvelopeGridSkeleton() {
     return (
-        <div className="grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12 xl:grid-cols-16 gap-2 sm:gap-4 p-4 md:p-8">
-            {Array.from({ length: 200 }).map((_, i) => (
-                <Skeleton key={i} className="aspect-square rounded-lg" />
-            ))}
+        <div className="flex justify-center items-center p-4 md:p-8">
+            <Skeleton className="w-32 h-24 md:w-40 md:h-32 rounded-lg" />
         </div>
     );
 }
@@ -23,13 +21,13 @@ export default function Home() {
           ซองอั่งเปาแห่งโชคลาภ
         </h1>
         <p className="mt-4 text-lg md:text-xl text-foreground/80">
-          เลือกซองจดหมายเพื่อเปิดดูโชคของคุณ มีซองทองคำ 100 ซองที่ซ่อนอยู่!
+          เลือกซองจดหมายเพื่อเปิดดูโชคของคุณ มีโอกาสเจอซองทองคำ!
         </p>
       </div>
       
-      <div className="w-full max-w-7xl bg-card/50 rounded-2xl shadow-lg border border-border/50 backdrop-blur-sm">
+      <div className="w-full max-w-sm bg-card/50 rounded-2xl shadow-lg border border-border/50 backdrop-blur-sm flex items-center justify-center p-8">
           <Suspense fallback={<EnvelopeGridSkeleton />}>
-              <EnvelopeGrid initialEnvelopes={envelopes} />
+              <EnvelopeGrid initialEnvelopes={envelopes.slice(0, 1)} />
           </Suspense>
       </div>
 
